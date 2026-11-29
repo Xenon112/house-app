@@ -17,6 +17,8 @@ switch ($a) {
         $msg = $c2['active'] ? 'Done! Next ' . hs_due_phrase($c2['due_date']) : 'Done!';
         if ($c2['active'] && $c['rotate'] && $c2['assigned_to']) $msg .= ' · ' . (hs_members()[(int)$c2['assigned_to']]['name'] ?? '') . "'s turn";
         if ($c['assigned_to'] !== null && (int)$c['assigned_to'] !== hs_uid()) $msg = 'Thanks for doing ' . (hs_members()[(int)$c['assigned_to']]['name'] ?? '') . '\'s chore! ' . $msg;
+        $nk = (int)($GLOBALS['hs_cascade'] ?? 0);
+        if ($nk) $msg .= " · $nk room chores ticked too";
         hs_json(['ok' => true, 'log' => $log, 'msg' => $msg]);
 
     case 'chore_take':

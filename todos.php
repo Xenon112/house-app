@@ -52,7 +52,7 @@ echo hs_area_tabs($area, 'todos');
 <?php if ($area === 'home'): ?>
   <div class="zone-chips" role="tablist" aria-label="Part of the house">
     <a href="<?= e($qs(['z' => null])) ?>" class="<?= $zone === null ? 'active' : '' ?>">All <span><?= array_sum($zc) ?></span></a>
-    <?php foreach (HS_ZONES as $zk => $Z): if ($zk === 'other' && !$zc['other'] && $zone !== 'other') continue; ?>
+    <?php foreach (HS_ZONES as $zk => $Z): if (in_array($zk, ['house', 'other'], true) && !$zc[$zk] && $zone !== $zk) continue; ?>
       <a href="<?= e($qs(['z' => $zk])) ?>" class="<?= $zone === $zk ? 'active' : '' ?>"><?= e($Z['label']) ?> <span><?= $zc[$zk] ?></span></a>
     <?php endforeach; ?>
   </div>

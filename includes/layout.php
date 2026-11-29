@@ -1,7 +1,7 @@
 <?php
 // Page frame: sidebar on wide screens (tablet landscape, computer), big bottom tab bar on phones / tablet portrait.
 
-const HS_BUILD = '20261129f';
+const HS_BUILD = '20261129g';
 
 function hs_head(string $title): void {
     $app = e(hs_config()['app_name'] ?? 'Our House');

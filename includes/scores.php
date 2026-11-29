@@ -37,7 +37,7 @@ function hs_month_counts(string $ym): array {
     $counts = array_fill_keys(array_keys(hs_members()), 0);
     $db = hs_db();
     foreach ([
-        'SELECT user_id AS uid, COUNT(*) n FROM chore_log WHERE done_at >= ? AND done_at < ? GROUP BY user_id',
+        'SELECT user_id AS uid, COUNT(*) n FROM chore_log WHERE done_at >= ? AND done_at < ? AND via IS NULL GROUP BY user_id',
         'SELECT done_by AS uid, COUNT(*) n FROM todos WHERE done_at >= ? AND done_at < ? AND done_by IS NOT NULL GROUP BY done_by',
     ] as $sql) {
         $st = $db->prepare($sql);

@@ -81,6 +81,13 @@ function hs_migrate(PDO $db): void {
     if ($v < 6) {
         $db->exec('ALTER TABLE chores ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0; PRAGMA user_version = 6;');
     }
+    if ($v < 7) {
+        // Whole-house chores tick the room chores of the same job
+        $db->exec('ALTER TABLE chores ADD COLUMN task TEXT; ALTER TABLE chores ADD COLUMN whole INTEGER NOT NULL DEFAULT 0; ALTER TABLE chore_log ADD COLUMN via INTEGER;');
+        $up = $db->prepare("UPDATE chores SET task = ? WHERE category = 'home' AND title = ?");
+        foreach (HS_TASK_TITLES as $task => $titles) foreach ($titles as $t) $up->execute([$task, $t]);
+        $db->exec('PRAGMA user_version = 7;');
+    }
 }
 
 function hs_migrate_v1(PDO $db): void {

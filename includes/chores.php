@@ -42,13 +42,13 @@ function hs_next_member(?int $current): ?int {
 }
 
 /** Tick a chore off. Returns the log id (for Undo) or 0. */
-function hs_chore_done(int $id, int $uid): int {
+function hs_chore_done(int $id, int $uid, ?int $via = null): int {
     $db = hs_db();
     $c = hs_chore($id);
     if (!$c || !$c['active']) return 0;
     $db->beginTransaction();
-    $db->prepare('INSERT INTO chore_log (chore_id, user_id, prev_due, prev_assigned, prev_active) VALUES (?,?,?,?,?)')
-       ->execute([$id, $uid, $c['due_date'], $c['assigned_to'], $c['active']]);
+    $db->prepare('INSERT INTO chore_log (chore_id, user_id, prev_due, prev_assigned, prev_active, via) VALUES (?,?,?,?,?,?)')
+       ->execute([$id, $uid, $c['due_date'], $c['assigned_to'], $c['active'], $via]);
     $logId = (int)$db->lastInsertId();
     $newAssignee = $c['assigned_to'] !== null ? (int)$c['assigned_to'] : null;
     if ($c['repeat_type'] === 'none') {
@@ -62,6 +62,15 @@ function hs_chore_done(int $id, int $uid): int {
            ->execute([$next, $newAssignee, $id]);
     }
     $db->commit();
+    if ($via !== null) return $logId;      // ticked because a whole-house chore was done: no extra alerts, no extra point
+    // A whole-house chore (vacuum the whole house) also ticks the same job in every room
+    $n = 0;
+    if (!empty($c['whole']) && !empty($c['task'])) {
+        $kids = $db->prepare("SELECT id FROM chores WHERE active = 1 AND category = 'home' AND task = ? AND whole = 0 AND id <> ?");
+        $kids->execute([$c['task'], $id]);
+        foreach ($kids->fetchAll(PDO::FETCH_COLUMN) as $cid) if (hs_chore_done((int)$cid, $uid, $logId)) $n++;
+    }
+    $GLOBALS['hs_cascade'] = $n;
     // Tell the house who did what. The person whose chore it was hears that someone did it for them.
     $doer = hs_members()[$uid]['name'] ?? 'Someone';
     $owner = $c['assigned_to'] !== null ? (int)$c['assigned_to'] : 0;
@@ -70,7 +79,7 @@ function hs_chore_done(int $id, int $uid): int {
         hs_notify([$owner], 'done', $doer . ' did your chore: ' . $c['title'], 'You can skip this one. Say thanks!', 'chores.php');
     }
     hs_notify($others, 'done', $doer . ' did: ' . $c['title'],
-        $owner && $owner !== $uid ? 'It was ' . (hs_members()[$owner]['name'] ?? '?') . "'s chore." : '', 'chores.php');
+        ($n ? "Also ticked $n room chores. " : '') . ($owner && $owner !== $uid ? 'It was ' . (hs_members()[$owner]['name'] ?? '?') . "'s chore." : ''), 'chores.php');
 
     if ($c['rotate'] && $newAssignee && $newAssignee !== (int)$c['assigned_to']) {
         $c2 = hs_chore($id);
@@ -98,6 +107,10 @@ function hs_chore_undo(int $logId): bool {
     $st->execute([$logId]);
     $l = $st->fetch();
     if (!$l) return false;
+    // Undo the room chores that were ticked together with this one
+    $kids = $db->prepare('SELECT id FROM chore_log WHERE via = ?');
+    $kids->execute([$logId]);
+    foreach ($kids->fetchAll(PDO::FETCH_COLUMN) as $k) hs_chore_undo((int)$k);
     $db->prepare('UPDATE chores SET due_date = ?, assigned_to = ?, active = ? WHERE id = ?')
        ->execute([$l['prev_due'], $l['prev_assigned'], $l['prev_active'], $l['chore_id']]);
     $db->prepare('DELETE FROM chore_log WHERE id = ?')->execute([$logId]);
@@ -181,6 +194,7 @@ function hs_chore_row(array $c, bool $done = false, bool $showArea = false): str
     // Not mine yet: "I'll do it" takes it over (you can also just tick it — you get the credit)
     $urgent = !$done && !empty($c['urgent']);
     if ($urgent) array_unshift($meta, '<span class="badge urgent">Urgent</span>');
+    if (!$done && !empty($c['whole']) && !empty($c['task'])) $meta[] = '<span class="badge whole">also ticks ' . (hs_task_children()[$c['task']] ?? 0) . ' room chores</span>';
     $urg = !$done ? '<button type="button" class="urg' . ($urgent ? ' on' : '') . '" data-curg="' . (int)$c['id'] . '" aria-pressed="' . ($urgent ? 'true' : 'false') . '" aria-label="' . ($urgent ? 'Not urgent: ' : 'Mark urgent: ') . e($c['title']) . '">' . hs_icon('alert', 20) . '<span>Urgent</span></button>' : '';
     $take = (!$done && $who !== hs_uid())
         ? '<button type="button" class="take" data-take="' . (int)$c['id'] . '" aria-label="I\'ll do ' . e($c['title']) . '">' . hs_icon('hand', 18) . '<span>I\'ll do it</span></button>'

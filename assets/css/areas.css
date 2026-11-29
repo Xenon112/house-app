@@ -178,3 +178,4 @@
 .dated-input { flex: 1 1 260px; display: none; }
 .dated-row > input:checked ~ .dated-input { display: block; }
 .dated-input label.lbl { margin: 0 0 .3rem; }
+.badge.whole { background: color-mix(in srgb, var(--accent2) 18%, transparent); color: var(--accent); }

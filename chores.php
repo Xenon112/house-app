@@ -35,14 +35,14 @@ if (hs_is_post()) {
             }
         }
     } elseif ($area === 'home') {
-        $ins = $db->prepare('INSERT INTO chores (category, zone, title, room, assigned_to, repeat_type, repeat_every, due_date, created_by) VALUES (?,?,?,?,?,?,?,?,?)');
+        $ins = $db->prepare('INSERT INTO chores (category, zone, title, room, assigned_to, repeat_type, repeat_every, due_date, created_by, task, whole) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
         $flat = hs_home_preset_flat();
         foreach ((array)($_POST['p'] ?? []) as $idx) {
             $p = $flat[(int)$idx] ?? null;
             if (!$p) continue;
-            [$pz, $room, $owner, $title, $unit, $every] = $p;
+            [$pz, $room, $owner, $title, $unit, $every, $task, $whole] = $p;
             $due = ($unit === 'months' && $every >= 3) ? date('Y-m-d', strtotime('+7 days')) : hs_today();
-            $ins->execute(['home', $pz, $title, $room, hs_member_by_first_name($owner), $unit, $every, $due, $u['id']]);
+            $ins->execute(['home', $pz, $title, $room, hs_member_by_first_name($owner), $unit, $every, $due, $u['id'], $task, (int)$whole]);
             $add++;
         }
     } else {
@@ -80,10 +80,10 @@ if ($area === 'home') {
     foreach (hs_db()->query("SELECT title, room, zone FROM chores WHERE category = 'home'") as $r) {
         $have[mb_strtolower(($r['zone'] ?? '') . '|' . $r['room'] . '|' . $r['title'])] = true;
     }
-    foreach (hs_home_preset_flat() as $idx => [$pz, $room, $owner, $title, $unit, $every]) {
+    foreach (hs_home_preset_flat() as $idx => [$pz, $room, $owner, $title, $unit, $every]) {   // (task and whole are used when adding)
         if ($zone && $pz !== $zone) continue;
         if (isset($have[mb_strtolower($pz . '|' . $room . '|' . $title)])) continue;
-        $presetGroups[HS_ZONES[$pz]['label'] . ' · ' . $room][$idx] = [$title, $unit, $every];
+        $presetGroups[$pz === 'house' ? 'Whole house — ticks the same job in every room too' : HS_ZONES[$pz]['label'] . ' · ' . $room][$idx] = [$title, $unit, $every];
     }
 } else {
     $have = array_map('mb_strtolower', hs_db()->query("SELECT title FROM chores WHERE category = " . hs_db()->quote($area))->fetchAll(PDO::FETCH_COLUMN));
@@ -100,7 +100,7 @@ echo hs_area_tabs($area, 'chores');
 <?php if ($area === 'home'): ?>
   <div class="zone-chips" role="tablist" aria-label="Part of the house">
     <a href="<?= e($qs(['z' => null])) ?>" class="<?= $zone === null ? 'active' : '' ?>">All <span><?= array_sum($zc) ?></span></a>
-    <?php foreach (HS_ZONES as $zk => $Z): if ($zk === 'other' && !$zc['other'] && $zone !== 'other') continue; ?>
+    <?php foreach (HS_ZONES as $zk => $Z): if (in_array($zk, ['house', 'other'], true) && !$zc[$zk] && $zone !== $zk) continue; ?>
       <a href="<?= e($qs(['z' => $zk])) ?>" class="<?= $zone === $zk ? 'active' : '' ?>"><?= e($Z['label']) ?> <span><?= $zc[$zk] ?></span></a>
     <?php endforeach; ?>
   </div>
