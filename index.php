@@ -49,8 +49,12 @@ hs_header('Today', 'today');
   <section>
     <h2>For me today <span class="count"><?= count($dueMine) + count($todosMine) ?></span></h2>
     <div class="tick-list">
-      <?php foreach ($dueMine as $c) echo hs_chore_row($c, false, true); ?>
-      <?php foreach ($todosMine as $t) echo hs_todo_row($t, false, true); ?>
+      <?php
+      $mine = [];
+      foreach ($dueMine as $c) $mine[] = [(int)!empty($c['urgent']), hs_chore_row($c, false, true)];
+      foreach ($todosMine as $t) $mine[] = [(int)!empty($t['urgent']), hs_todo_row($t, false, true)];
+      usort($mine, fn($a, $b) => $b[0] <=> $a[0]);   // urgent first, otherwise the order stays
+      foreach ($mine as [, $html]) echo $html; ?>
       <?php foreach (array_slice($doneToday, 0, 4) as $c) echo hs_chore_row($c, true, true); ?>
     </div>
     <?php if (!$dueMine && !$todosMine && !$doneToday): ?>

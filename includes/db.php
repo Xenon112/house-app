@@ -74,6 +74,13 @@ function hs_migrate(PDO $db): void {
         PRAGMA user_version = 4;
         SQL);
     }
+    if ($v < 5) {
+        // Chores that follow a rule instead of a fixed rhythm (summer tyres: two weeks before Easter)
+        $db->exec('ALTER TABLE chores ADD COLUMN rule TEXT; PRAGMA user_version = 5;');
+    }
+    if ($v < 6) {
+        $db->exec('ALTER TABLE chores ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0; PRAGMA user_version = 6;');
+    }
 }
 
 function hs_migrate_v1(PDO $db): void {

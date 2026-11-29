@@ -26,6 +26,16 @@ switch ($a) {
     case 'chore_undo':
         hs_json(['ok' => hs_chore_undo($id)]);
 
+    case 'chore_urgent':
+        $r = hs_chore_set_urgent($id, hs_uid());
+        if ($r === null) hs_json(['error' => 'Not found'], 404);
+        hs_json(['ok' => true, 'urgent' => $r, 'msg' => $r ? 'Marked urgent — it is at the top now.' : 'Not urgent any more.']);
+
+    case 'todo_urgent':
+        $r = hs_todo_set_urgent($id, hs_uid());
+        if ($r === null) hs_json(['error' => 'Not found'], 404);
+        hs_json(['ok' => true, 'urgent' => $r, 'msg' => $r ? 'Marked urgent — it is at the top now.' : 'Not urgent any more.']);
+
     case 'todo_done':
         $t = hs_todo($id);
         if (!$t || !hs_todo_done($id, hs_uid())) hs_json(['error' => 'Already done.'], 409);

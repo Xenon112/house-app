@@ -54,7 +54,9 @@ function hs_chore_done(int $id, int $uid): int {
     if ($c['repeat_type'] === 'none') {
         $db->prepare('UPDATE chores SET active = 0, reminded_on = NULL WHERE id = ?')->execute([$id]);
     } else {
-        $next = hs_next_due($c['due_date'], $c['repeat_type'], (int)$c['repeat_every']);
+        $next = (($c['rule'] ?? '') === 'easter')
+            ? hs_next_easter_reminder(new DateTimeImmutable(hs_today()))
+            : hs_next_due($c['due_date'], $c['repeat_type'], (int)$c['repeat_every']);
         if ($c['rotate']) $newAssignee = hs_next_member($newAssignee);
         $db->prepare('UPDATE chores SET due_date = ?, assigned_to = ?, reminded_on = NULL WHERE id = ?')
            ->execute([$next, $newAssignee, $id]);
@@ -110,10 +112,24 @@ function hs_chores_open(?int $onlyUser = null, ?string $cat = null, ?string $zon
     if ($zone === 'other') $sql .= " AND (zone = 'other' OR zone IS NULL)";
     elseif ($zone) { $sql .= ' AND zone = ?'; $args[] = $zone; }
     if ($onlyUser) { $sql .= ' AND (assigned_to = ? OR assigned_to IS NULL)'; $args[] = $onlyUser; }
-    $sql .= " ORDER BY CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date, title COLLATE NOCASE";
+    $sql .= " ORDER BY urgent DESC, CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date, title COLLATE NOCASE";
     $st = hs_db()->prepare($sql);
     $st->execute($args);
     return $st->fetchAll();
+}
+
+/** Mark a chore urgent (or not): it moves to the top of the lists and the person is told. Returns the new state. */
+function hs_chore_set_urgent(int $id, int $uid): ?bool {
+    $c = hs_chore($id);
+    if (!$c || !$c['active']) return null;
+    $new = $c['urgent'] ? 0 : 1;
+    hs_db()->prepare('UPDATE chores SET urgent = ? WHERE id = ?')->execute([$new, $id]);
+    if ($new) {
+        $me = hs_members()[$uid]['name'] ?? 'Someone';
+        $to = $c['assigned_to'] !== null ? [(int)$c['assigned_to']] : array_keys(hs_members());
+        hs_notify($to, 'todo', 'Urgent: ' . $c['title'], $me . ' marked it urgent.', 'chores.php?c=' . $c['category']);
+    }
+    return (bool)$new;
 }
 
 /** Ticks of the last 24 hours (shown as "Done", can be undone). */
@@ -163,16 +179,19 @@ function hs_chore_row(array $c, bool $done = false, bool $showArea = false): str
         ? 'data-undo="' . (int)$c['log_id'] . '" aria-label="Undo: ' . e($c['title']) . '"'
         : 'data-done="' . (int)$c['id'] . '" aria-label="Done: ' . e($c['title']) . '"';
     // Not mine yet: "I'll do it" takes it over (you can also just tick it — you get the credit)
+    $urgent = !$done && !empty($c['urgent']);
+    if ($urgent) array_unshift($meta, '<span class="badge urgent">Urgent</span>');
+    $urg = !$done ? '<button type="button" class="urg' . ($urgent ? ' on' : '') . '" data-curg="' . (int)$c['id'] . '" aria-pressed="' . ($urgent ? 'true' : 'false') . '" aria-label="' . ($urgent ? 'Not urgent: ' : 'Mark urgent: ') . e($c['title']) . '">' . hs_icon('alert', 20) . '<span>Urgent</span></button>' : '';
     $take = (!$done && $who !== hs_uid())
         ? '<button type="button" class="take" data-take="' . (int)$c['id'] . '" aria-label="I\'ll do ' . e($c['title']) . '">' . hs_icon('hand', 18) . '<span>I\'ll do it</span></button>'
         : '';
-    return '<div class="tick-row' . ($done ? ' is-done' : '') . ($state ? ' ' . $state : '') . '">'
+    return '<div class="tick-row' . ($done ? ' is-done' : '') . ($state ? ' ' . $state : '') . ($urgent ? ' urgent' : '') . '">'
         . '<button type="button" class="tick" ' . $tickAttr . '>' . hs_icon('check', 30) . '</button>'
         . '<a class="tick-body" href="chore_edit.php?id=' . (int)$c['id'] . '">'
         . '<span class="tick-title">' . e($c['title']) . '</span>'
         . '<span class="tick-meta">' . implode('<i>·</i>', $meta) . '</span>'
         . '</a>'
-        . $take
+        . $urg . $take
         . hs_avatar($who)
         . '</div>';
 }

@@ -37,7 +37,8 @@ function hs_icon(string $name, int $size = 20): string {
         'crown'    => '<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
         'today'    => '<rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/>',
         'image'    => '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
-        'phone'    =>'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+        'alert'    => '<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><path d="M12 17.2v.01"/>',
+        'phone'    => '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
     ];
     $d = $p[$name] ?? '';
     return '<svg class="ico" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>';

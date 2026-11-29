@@ -12,6 +12,10 @@ Same look as the Refurbisch dashboard: warm brown → orange, Inter font, light 
   **Home is split into Kitchen · 1st Floor · 2nd Floor** (and Other), each with its rooms (Xheni's room, Bathroom, Living room /
   Yara's room, Bathroom, Bedroom). A list of usual chores per room is waiting; you tick the ones you want, and chores in a
   person's own room go to that person (matched by first name).
+- **Car reminders with dates** — TÜV/HU (reminder 4 weeks before it runs out, every 2 years), car tax, insurance (compare and
+  cancel by 30 Nov) and tyres by the German rule "O bis O": winter tyres reminder on 1 October, summer tyres 2 weeks before
+  Easter (worked out for every year).
+- **Urgent button** on every chore and to-do, next to "I'll do it": one tap moves it to the top and tells the person.
 - **To-do list** (Home and Car) — one-off jobs like "fix the shelf", "paint the wall", "tidy the cellar". Quick add,
   urgent flag, place, due date, who does it. Done to-dos count for the podium too.
 - **Cooking** — *Stock* with your **main foods (★) on top** and big − / + buttons, the *Shopping* list, *Recipes*

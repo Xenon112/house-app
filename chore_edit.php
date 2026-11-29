@@ -23,6 +23,7 @@ if (hs_is_post()) {
     $assigned = (int)($_POST['assigned_to'] ?? 0);
     $assigned = isset(hs_members()[$assigned]) ? $assigned : null;
     $rotate = !empty($_POST['rotate']) ? 1 : 0;
+    $urgent = !empty($_POST['urgent']) ? 1 : 0;
     [$rtype, $revery] = array_pad(explode(':', (string)($_POST['repeat'] ?? 'none:1')), 2, '1');
     if ($rtype === 'custom') {
         $rtype = in_array($_POST['custom_unit'] ?? '', ['days', 'weeks', 'months'], true) ? $_POST['custom_unit'] : 'days';
@@ -38,11 +39,11 @@ if (hs_is_post()) {
         hs_flash('Give the chore a name.', 'err');
     } else {
         if ($c) {
-            $db->prepare('UPDATE chores SET category=?, zone=?, title=?, room=?, notes=?, assigned_to=?, rotate=?, repeat_type=?, repeat_every=?, due_date=?, active=1, reminded_on=CASE WHEN due_date=? THEN reminded_on ELSE NULL END WHERE id=?')
-               ->execute([$area, $zone, $title, $room ?: null, $notes ?: null, $assigned, $rotate, $rtype, $revery, $due, $due, $id]);
+            $db->prepare('UPDATE chores SET urgent=?, rule=CASE WHEN repeat_type=? AND repeat_every=? THEN rule ELSE NULL END, category=?, zone=?, title=?, room=?, notes=?, assigned_to=?, rotate=?, repeat_type=?, repeat_every=?, due_date=?, active=1, reminded_on=CASE WHEN due_date=? THEN reminded_on ELSE NULL END WHERE id=?')
+               ->execute([$urgent, $rtype, $revery, $area, $zone, $title, $room ?: null, $notes ?: null, $assigned, $rotate, $rtype, $revery, $due, $due, $id]);
         } else {
-            $db->prepare('INSERT INTO chores (category, zone, title, room, notes, assigned_to, rotate, repeat_type, repeat_every, due_date, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-               ->execute([$area, $zone, $title, $room ?: null, $notes ?: null, $assigned, $rotate, $rtype, $revery, $due, $u['id']]);
+            $db->prepare('INSERT INTO chores (urgent, category, zone, title, room, notes, assigned_to, rotate, repeat_type, repeat_every, due_date, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+               ->execute([$urgent, $area, $zone, $title, $room ?: null, $notes ?: null, $assigned, $rotate, $rtype, $revery, $due, $u['id']]);
             $id = (int)$db->lastInsertId();
         }
         // Tell the person when a chore is newly given to them
@@ -84,6 +85,9 @@ foreach (HS_AREAS as $k => $a) $areaOpts[$k] = hs_icon($a['icon'], 20) . ' ' . $
     <label class="lbl">Which part of the house?</label>
     <?= hs_chips('zone', array_map(fn($z) => e($z['label']), HS_ZONES), $zone ?? '') ?>
   </div>
+
+  <label class="switch-row" style="margin-top:.6rem"><span>Urgent — show it at the top</span>
+    <input type="checkbox" name="urgent" value="1" <?= !empty($cur['urgent']) ? 'checked' : '' ?>></label>
 
   <label class="lbl">Who does it?</label>
   <?= hs_chips('assigned_to', $who, (string)($cur['assigned_to'] ?? '0')) ?>

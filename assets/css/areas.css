@@ -159,3 +159,22 @@
 .pg-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }
 .pg-actions { display: inline-flex; gap: .4rem; }
 .pg-actions button { min-height: 40px; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--border); background: var(--panel2); color: var(--accent); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+
+/* ----- Urgent button next to "I'll do it" ----- */
+.urg { min-height: 48px; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--tile-edge); background: var(--panel2); color: var(--muted); font: inherit; font-weight: 700; font-size: .9rem; display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.urg:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, var(--tile-edge)); }
+.urg:active { transform: scale(.95); }
+.urg.on { background: var(--danger); border-color: var(--danger); color: #fff; }
+@media (max-width: 700px) { .urg span { display: none; } .urg { width: 48px; padding: 0; justify-content: center; } }
+
+/* ----- Car papers: reminder dates ----- */
+.dated-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; padding: .5rem 0; border-top: 1px solid var(--border); }
+.dated-row:first-of-type { border-top: 0; }
+.dated-row > input { position: absolute; opacity: 0; pointer-events: none; }
+.dated-chip { min-height: 50px; padding: .6rem 1.1rem; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: .5rem; }
+.dated-chip small { color: var(--muted); font-weight: 600; }
+.dated-row > input:checked + .dated-chip { background: var(--grad); color: #fff; border-color: transparent; }
+.dated-row > input:checked + .dated-chip small { color: rgba(255,255,255,.8); }
+.dated-input { flex: 1 1 260px; display: none; }
+.dated-row > input:checked ~ .dated-input { display: block; }
+.dated-input label.lbl { margin: 0 0 .3rem; }

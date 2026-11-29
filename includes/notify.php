@@ -12,7 +12,7 @@ const HS_ALERT_KINDS = [
     'due'     => 'My chores are due (daily reminder)',
     'done'    => 'Someone finishes a chore or to-do, or buys food',
     'low'     => 'Food is running low',
-    'todo'    => 'Someone adds a new to-do',
+    'todo'    => 'Someone adds a to-do or marks a job urgent',
     'recipe'  => 'Someone adds a new recipe',
     'summary' => 'Monthly champion and prize',
 ];

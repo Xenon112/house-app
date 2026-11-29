@@ -47,6 +47,19 @@ function hs_todo_done(int $id, int $uid): bool {
     return true;
 }
 
+function hs_todo_set_urgent(int $id, int $uid): ?bool {
+    $t = hs_todo($id);
+    if (!$t || $t['done_at'] !== null) return null;
+    $new = $t['urgent'] ? 0 : 1;
+    hs_db()->prepare('UPDATE todos SET urgent = ? WHERE id = ?')->execute([$new, $id]);
+    if ($new) {
+        $me = hs_members()[$uid]['name'] ?? 'Someone';
+        $to = $t['assigned_to'] !== null ? [(int)$t['assigned_to']] : array_keys(hs_members());
+        hs_notify($to, 'todo', 'Urgent: ' . $t['title'], $me . ' marked it urgent.', 'todos.php?c=' . $t['category']);
+    }
+    return (bool)$new;
+}
+
 function hs_todo_undo(int $id): bool {
     $st = hs_db()->prepare("UPDATE todos SET done_at = NULL, done_by = NULL WHERE id = ? AND done_at >= datetime('now', '-1 day')");
     $st->execute([$id]);
@@ -84,6 +97,7 @@ function hs_todo_row(array $t, bool $done = false, bool $showArea = false): stri
     $tickAttr = $done
         ? 'data-tundo="' . (int)$t['id'] . '" aria-label="Undo: ' . e($t['title']) . '"'
         : 'data-tdone="' . (int)$t['id'] . '" aria-label="Done: ' . e($t['title']) . '"';
+    $urg = !$done ? '<button type="button" class="urg' . ($t['urgent'] ? ' on' : '') . '" data-turg="' . (int)$t['id'] . '" aria-pressed="' . ($t['urgent'] ? 'true' : 'false') . '" aria-label="' . ($t['urgent'] ? 'Not urgent: ' : 'Mark urgent: ') . e($t['title']) . '">' . hs_icon('alert', 20) . '<span>Urgent</span></button>' : '';
     $take = (!$done && $who !== hs_uid())
         ? '<button type="button" class="take" data-ttake="' . (int)$t['id'] . '" aria-label="I\'ll do ' . e($t['title']) . '">' . hs_icon('hand', 18) . '<span>I\'ll do it</span></button>'
         : '';
@@ -92,5 +106,5 @@ function hs_todo_row(array $t, bool $done = false, bool $showArea = false): stri
         . '<a class="tick-body" href="todo_edit.php?id=' . (int)$t['id'] . '">'
         . '<span class="tick-title">' . e($t['title']) . '</span>'
         . '<span class="tick-meta">' . implode('<i>·</i>', $meta) . '</span></a>'
-        . $take . hs_avatar($who) . '</div>';
+        . $urg . $take . hs_avatar($who) . '</div>';
 }

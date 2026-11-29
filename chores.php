@@ -13,7 +13,28 @@ if (hs_is_post()) {
     hs_check_csrf();
     $add = 0;
     $db = hs_db();
-    if ($area === 'home') {
+    if ($area === 'car' && isset($_POST['car'])) {
+        $ins = $db->prepare('INSERT INTO chores (category, title, room, notes, repeat_type, repeat_every, due_date, rule, created_by) VALUES (?,?,?,?,?,?,?,?,?)');
+        foreach ((array)($_POST['dated'] ?? []) as $key => $on) {
+            $D = HS_CAR_DATED[$key] ?? null;
+            if (!$D || !$on) continue;
+            $date = (string)($_POST['date'][$key] ?? '');
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) { hs_flash('Pick a date for: ' . $D['title'], 'err'); hs_redirect('chores.php' . $qs()); }
+            $remind = max(hs_today(), (new DateTimeImmutable($date))->modify('-' . $D['lead'] . ' days')->format('Y-m-d'));
+            $ins->execute(['car', $D['title'], 'Car', $D['note'], $D['unit'], $D['every'], $remind, null, $u['id']]);
+            $add++;
+        }
+        foreach ((array)($_POST['tyre'] ?? []) as $kind) {
+            if ($kind === 'winter') {
+                $ins->execute(['car', 'Switch to winter tyres', 'Car', 'Winter tyres from October to Easter ("O bis O"). Reminder on 1 October: book the workshop early.', 'months', 12, hs_next_october(), null, $u['id']]);
+                $add++;
+            }
+            if ($kind === 'summer') {
+                $ins->execute(['car', 'Switch to summer tyres', 'Car', 'Summer tyres from Easter to October. Reminder 2 weeks before Easter; the date moves with Easter every year.', 'months', 12, hs_next_easter_reminder(), 'easter', $u['id']]);
+                $add++;
+            }
+        }
+    } elseif ($area === 'home') {
         $ins = $db->prepare('INSERT INTO chores (category, zone, title, room, assigned_to, repeat_type, repeat_every, due_date, created_by) VALUES (?,?,?,?,?,?,?,?,?)');
         $flat = hs_home_preset_flat();
         foreach ((array)($_POST['p'] ?? []) as $idx) {
@@ -40,10 +61,11 @@ if (hs_is_post()) {
 
 $today = hs_today();
 $week = date('Y-m-d', strtotime('+7 days'));
-$groups = ['Overdue' => [], 'Today' => [], 'This week' => [], 'Later' => []];
+$groups = ['Urgent' => [], 'Overdue' => [], 'Today' => [], 'This week' => [], 'Later' => []];
 foreach (hs_chores_open($only, $area, $zone) as $c) {
     $d = $c['due_date'];
-    if ($d !== null && $d < $today) $groups['Overdue'][] = $c;
+    if (!empty($c['urgent'])) $groups['Urgent'][] = $c;
+    elseif ($d !== null && $d < $today) $groups['Overdue'][] = $c;
     elseif ($d === null || $d === $today) $groups['Today'][] = $c;
     elseif ($d <= $week) $groups['This week'][] = $c;
     else $groups['Later'][] = $c;
@@ -93,13 +115,45 @@ echo hs_area_tabs($area, 'chores');
 
 <?php $any = false;
 foreach ($groups as $label => $list): if (!$list) continue; $any = true; ?>
-  <h2><?= e($label) ?> <span class="count"><?= count($list) ?></span></h2>
+  <h2><?php if ($label === 'Urgent') echo '<span class="dot urgent"></span> '; ?><?= e($label) ?> <span class="count"><?= count($list) ?></span></h2>
   <div class="tick-list cols"><?php foreach ($list as $c) echo hs_chore_row($c); ?></div>
 <?php endforeach; ?>
 
 <?php if (!$any && !$presetTotal): ?>
   <div class="empty" style="margin-top:1rem">No chores <?= $who === 'me' ? 'for you' : 'here yet' ?>. <a href="<?= e($newUrl) ?>">Add one</a></div>
 <?php endif; ?>
+
+<?php if ($area === 'car'):
+    $haveCar = array_map('mb_strtolower', hs_db()->query("SELECT title FROM chores WHERE category = 'car'")->fetchAll(PDO::FETCH_COLUMN));
+    $needDated = array_filter(HS_CAR_DATED, fn($D) => !in_array(mb_strtolower($D['title']), $haveCar, true));
+    $needWinter = !in_array('switch to winter tyres', $haveCar, true);
+    $needSummer = !in_array('switch to summer tyres', $haveCar, true);
+    $nov30 = date('md') <= '1130' ? date('Y') . '-11-30' : (date('Y') + 1) . '-11-30';
+    if ($needDated || $needWinter || $needSummer): ?>
+  <form method="post" class="preset-box open-box">
+    <?= hs_csrf_field() ?><input type="hidden" name="car" value="1">
+    <details open>
+      <summary><?= hs_icon('alert', 20) ?> Car papers and tyres — set the reminder dates</summary>
+      <p class="muted" style="margin:.4rem 0 .8rem">Tick what you want and enter the date. The reminder comes early enough to act.</p>
+      <?php foreach ($needDated as $key => $D): ?>
+        <div class="dated-row">
+          <input type="checkbox" name="dated[<?= $key ?>]" value="1" id="d_<?= $key ?>" <?= $D["default"] ? "checked" : "" ?>>
+          <label for="d_<?= $key ?>" class="dated-chip"><?= e($D['title']) ?> <small><?= e(hs_repeat_label($D['unit'], $D['every'])) ?></small></label>
+          <div class="dated-input"><label class="lbl" for="dt_<?= $key ?>"><?= e($D['ask']) ?></label>
+            <input type="date" id="dt_<?= $key ?>" name="date[<?= $key ?>]" value="<?= $D['default'] === 'nov30' ? e($nov30) : '' ?>"></div>
+        </div>
+      <?php endforeach; ?>
+      <?php if ($needWinter || $needSummer): ?>
+        <div class="chips preset-chips" style="margin-top:.6rem">
+          <?php if ($needWinter): ?><input type="checkbox" name="tyre[]" value="winter" id="ty_w" checked><label for="ty_w">Winter tyres <small>reminder <?= e(date('j M Y', strtotime(hs_next_october()))) ?></small></label><?php endif; ?>
+          <?php if ($needSummer): ?><input type="checkbox" name="tyre[]" value="summer" id="ty_s" checked><label for="ty_s">Summer tyres <small>reminder <?= e(date('j M Y', strtotime(hs_next_easter_reminder()))) ?> · 2 weeks before Easter</small></label><?php endif; ?>
+        </div>
+        <p class="muted" style="font-size:.85rem;margin:.5rem 0 0">Tyres follow the German rule <b>"O bis O"</b>: winter tyres from October, summer tyres from Easter. The Easter date is worked out for every year.</p>
+      <?php endif; ?>
+      <div class="btn-row"><button class="btn big" type="submit"><?= hs_icon('plus', 22) ?> Add reminders</button></div>
+    </details>
+  </form>
+<?php endif; endif; ?>
 
 <?php if ($presetTotal): ?>
   <form method="post" class="preset-box">

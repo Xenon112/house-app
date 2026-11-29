@@ -101,6 +101,23 @@
     }
   });
 
+  /* ---------- Urgent: move a job to the top of the list ---------- */
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('.urg[data-curg], .urg[data-turg]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    buzz();
+    try {
+      const j = b.dataset.turg ? await api('todo_urgent', { id: b.dataset.turg }) : await api('chore_urgent', { id: b.dataset.curg });
+      b.classList.toggle('on', !!j.urgent);
+      showToast(j.msg);
+      setTimeout(() => location.reload(), 700);
+    } catch (err) {
+      b.disabled = false;
+      if (err.message !== 'login') showToast(err.message);
+    }
+  });
+
   /* ---------- Food +/− (instant, batched per tap) ---------- */
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('.item-card .step');
