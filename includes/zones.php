@@ -1,0 +1,142 @@
+<?php
+// Home is split into parts of the house: Kitchen, 1st Floor, 2nd Floor (and "Other" for hallway, cellar, garden…).
+// Every chore and to-do in Home belongs to one part and, inside it, to a room.
+
+const HS_ZONES = [
+    'kitchen' => ['label' => 'Kitchen',   'rooms' => ['Kitchen']],
+    'floor1'  => ['label' => '1st Floor', 'rooms' => ["Xheni's room", 'Bathroom', 'Living room']],
+    'floor2'  => ['label' => '2nd Floor', 'rooms' => ["Yara's room", 'Bathroom', 'Bedroom']],
+    'other'   => ['label' => 'Other',     'rooms' => ['Hallway & stairs', 'Cellar', 'Laundry', 'Garden', 'Garage']],
+];
+
+function hs_zone($z): ?string {
+    return isset(HS_ZONES[(string)$z]) ? (string)$z : null;
+}
+
+/** "1st Floor · Bathroom" for a chore or to-do row. */
+function hs_zone_text(?string $zone, ?string $room): string {
+    $parts = [];
+    if (hs_zone($zone)) $parts[] = HS_ZONES[$zone]['label'];
+    if ($room !== null && $room !== '' && !(hs_zone($zone) === 'kitchen' && mb_strtolower($room) === 'kitchen')) $parts[] = $room;
+    return implode(' · ', $parts);
+}
+
+/** Open chores and to-dos per part of the house (for the filter chips). */
+function hs_zone_counts(): array {
+    $out = array_fill_keys(array_keys(HS_ZONES), 0);
+    foreach (hs_db()->query("SELECT zone FROM chores WHERE active = 1 AND category = 'home'") as $r) $out[hs_zone($r['zone']) ?? 'other']++;
+    return $out;
+}
+
+/**
+ * The usual chores per room. Nothing is added until a person ticks it.
+ * Each group: zone, room, owner (first name of the person whose room it is, they get the chores), items [title, repeat unit, every].
+ */
+const HS_HOME_PRESETS = [
+    ['zone' => 'kitchen', 'room' => 'Kitchen', 'owner' => null, 'items' => [
+        ['Sweep and mop the floor',        'weeks', 1],
+        ['Clean the sink and tap',         'weeks', 1],
+        ['Wipe the stove top',             'weeks', 1],
+        ['Take out the bins',              'weeks', 1],
+        ['Take out paper and glass',       'weeks', 2],
+        ['Wipe the cabinet fronts',        'months', 1],
+        ['Clean the microwave',            'weeks', 2],
+        ['Clean the extractor hood filter', 'months', 3],
+        ['Clean the kitchen windows',      'months', 2],
+    ]],
+    ['zone' => 'floor1', 'room' => "Xheni's room", 'owner' => 'Xheni', 'items' => [
+        ['Make the bed',                   'days', 1],
+        ['Tidy the room',                  'weeks', 1],
+        ['Vacuum the room',                'weeks', 1],
+        ['Dust the surfaces',              'weeks', 1],
+        ['Change the bed sheets',          'weeks', 2],
+        ['Empty the bin',                  'weeks', 1],
+        ['Put the laundry away',           'weeks', 1],
+        ['Clean the window',               'months', 2],
+    ]],
+    ['zone' => 'floor1', 'room' => 'Bathroom', 'owner' => null, 'items' => [
+        ['Clean the toilet',               'weeks', 1],
+        ['Clean the shower or bath',       'weeks', 1],
+        ['Clean the sink and mirror',      'weeks', 1],
+        ['Mop the floor',                  'weeks', 1],
+        ['Change the towels',              'weeks', 1],
+        ['Empty the bin',                  'weeks', 1],
+        ['Clean the drains',               'months', 1],
+        ['Descale the shower head',        'months', 3],
+    ]],
+    ['zone' => 'floor1', 'room' => 'Living room', 'owner' => null, 'items' => [
+        ['Tidy up',                        'days', 1],
+        ['Vacuum the floor',               'weeks', 1],
+        ['Dust the surfaces',              'weeks', 1],
+        ['Water the plants',               'weeks', 1],
+        ['Vacuum the sofa',                'months', 1],
+        ['Wash the cushion covers and throws', 'months', 2],
+        ['Clean the windows',              'months', 2],
+    ]],
+    ['zone' => 'floor2', 'room' => "Yara's room", 'owner' => 'Yara', 'items' => [
+        ['Make the bed',                   'days', 1],
+        ['Tidy the room',                  'weeks', 1],
+        ['Vacuum the room',                'weeks', 1],
+        ['Dust the surfaces',              'weeks', 1],
+        ['Change the bed sheets',          'weeks', 2],
+        ['Empty the bin',                  'weeks', 1],
+        ['Put the laundry away',           'weeks', 1],
+        ['Clean the window',               'months', 2],
+    ]],
+    ['zone' => 'floor2', 'room' => 'Bathroom', 'owner' => null, 'items' => [
+        ['Clean the toilet',               'weeks', 1],
+        ['Clean the shower or bath',       'weeks', 1],
+        ['Clean the sink and mirror',      'weeks', 1],
+        ['Mop the floor',                  'weeks', 1],
+        ['Change the towels',              'weeks', 1],
+        ['Empty the bin',                  'weeks', 1],
+        ['Clean the drains',               'months', 1],
+        ['Descale the shower head',        'months', 3],
+    ]],
+    ['zone' => 'floor2', 'room' => 'Bedroom', 'owner' => null, 'items' => [
+        ['Air the room and make the bed',  'days', 1],
+        ['Change the bed sheets',          'weeks', 2],
+        ['Vacuum the floor',               'weeks', 1],
+        ['Dust the surfaces',              'weeks', 1],
+        ['Turn the mattress',              'months', 3],
+        ['Wash the duvet and pillows',     'months', 6],
+        ['Tidy the wardrobe',              'months', 3],
+        ['Clean the windows',              'months', 2],
+    ]],
+    ['zone' => 'other', 'room' => 'Hallway & stairs', 'owner' => null, 'items' => [
+        ['Vacuum the stairs',              'weeks', 1],
+        ['Mop the hallway',                'weeks', 2],
+        ['Tidy the shoes and coats',       'weeks', 1],
+    ]],
+    ['zone' => 'other', 'room' => 'Laundry', 'owner' => null, 'items' => [
+        ['Do the laundry',                 'weeks', 1],
+        ['Clean the washing machine',      'months', 3],
+        ['Clean the dryer filter',         'weeks', 2],
+    ]],
+    ['zone' => 'other', 'room' => 'Cellar', 'owner' => null, 'items' => [
+        ['Tidy the cellar',                'months', 3],
+    ]],
+    ['zone' => 'other', 'room' => 'Garden', 'owner' => null, 'items' => [
+        ['Water the garden and balcony plants', 'weeks', 1],
+        ['Sweep the terrace',              'months', 1],
+    ]],
+];
+
+/** All home presets in one list: index → [zone, room, owner, title, unit, every]. The index is what the form posts. */
+function hs_home_preset_flat(): array {
+    static $flat = null;
+    if ($flat === null) {
+        $flat = [];
+        foreach (HS_HOME_PRESETS as $g) foreach ($g['items'] as $it) $flat[] = [$g['zone'], $g['room'], $g['owner'], $it[0], $it[1], $it[2]];
+    }
+    return $flat;
+}
+
+/** Household member whose first name starts with this (for "Xheni's room"). */
+function hs_member_by_first_name(?string $first): ?int {
+    if (!$first) return null;
+    foreach (hs_members() as $id => $m) {
+        if (mb_stripos(trim($m['name']), $first) === 0) return (int)$id;
+    }
+    return null;
+}

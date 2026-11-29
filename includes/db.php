@@ -64,6 +64,16 @@ function hs_migrate(PDO $db): void {
         PRAGMA user_version = 3;
         SQL);
     }
+    if ($v < 4) {
+        // Home sub-areas: kitchen / 1st floor / 2nd floor / other
+        $db->exec(<<<SQL
+        ALTER TABLE chores ADD COLUMN zone TEXT;
+        ALTER TABLE todos ADD COLUMN zone TEXT;
+        UPDATE chores SET zone = 'kitchen' WHERE category = 'home' AND room = 'Kitchen' COLLATE NOCASE;
+        UPDATE chores SET zone = 'floor1' WHERE category = 'home' AND room = 'Living room' COLLATE NOCASE;
+        PRAGMA user_version = 4;
+        SQL);
+    }
 }
 
 function hs_migrate_v1(PDO $db): void {

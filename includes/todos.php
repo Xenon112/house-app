@@ -9,10 +9,12 @@ function hs_todo(int $id): ?array {
 }
 
 /** Open to-dos, urgent first, then by due date. $cat null = all areas. */
-function hs_todos_open(?string $cat = null, ?int $onlyUser = null): array {
+function hs_todos_open(?string $cat = null, ?int $onlyUser = null, ?string $zone = null): array {
     $sql = 'SELECT * FROM todos WHERE done_at IS NULL';
     $args = [];
     if ($cat) { $sql .= ' AND category = ?'; $args[] = $cat; }
+    if ($zone === 'other') $sql .= " AND (zone = 'other' OR zone IS NULL)";
+    elseif ($zone) { $sql .= ' AND zone = ?'; $args[] = $zone; }
     if ($onlyUser) { $sql .= ' AND (assigned_to = ? OR assigned_to IS NULL)'; $args[] = $onlyUser; }
     $sql .= ' ORDER BY urgent DESC, CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date, id DESC';
     $st = hs_db()->prepare($sql);
@@ -74,7 +76,8 @@ function hs_todo_row(array $t, bool $done = false, bool $showArea = false): stri
     $meta = [];
     if ($showArea) $meta[] = hs_icon(HS_AREAS[hs_area($t['category'])]['icon'], 14) . ' ' . e(HS_AREAS[hs_area($t['category'])]['label']);
     if (!$done && $t['urgent']) $meta[] = '<span class="badge urgent">Urgent</span>';
-    if ($t['place']) $meta[] = e($t['place']);
+    $where = hs_zone_text($t['category'] === 'home' ? ($t['zone'] ?? null) : null, $t['place'] ?? null);
+    if ($where !== '') $meta[] = e($where);
     if ($done) $meta[] = 'Done ' . hs_time_ago($t['done_at']) . ' by ' . e(hs_members()[$who]['name'] ?? '?');
     elseif ($due) $meta[] = '<span class="due ' . $state . '">' . e(hs_due_label($due)) . '</span>';
     if (!$done && !$meta) $meta[] = 'Added ' . hs_time_ago($t['created_at']);

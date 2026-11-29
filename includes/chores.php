@@ -103,10 +103,12 @@ function hs_chore_undo(int $logId): bool {
 }
 
 /** Active chores, optionally only one person's (their own + "anyone" chores). */
-function hs_chores_open(?int $onlyUser = null, ?string $cat = null): array {
+function hs_chores_open(?int $onlyUser = null, ?string $cat = null, ?string $zone = null): array {
     $sql = 'SELECT * FROM chores WHERE active = 1';
     $args = [];
     if ($cat) { $sql .= ' AND category = ?'; $args[] = $cat; }
+    if ($zone === 'other') $sql .= " AND (zone = 'other' OR zone IS NULL)";
+    elseif ($zone) { $sql .= ' AND zone = ?'; $args[] = $zone; }
     if ($onlyUser) { $sql .= ' AND (assigned_to = ? OR assigned_to IS NULL)'; $args[] = $onlyUser; }
     $sql .= " ORDER BY CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date, title COLLATE NOCASE";
     $st = hs_db()->prepare($sql);
@@ -115,12 +117,14 @@ function hs_chores_open(?int $onlyUser = null, ?string $cat = null): array {
 }
 
 /** Ticks of the last 24 hours (shown as "Done", can be undone). */
-function hs_chores_recent_done(?int $onlyUser = null, ?string $cat = null): array {
-    $sql = "SELECT l.id AS log_id, l.user_id, l.done_at, c.id, c.title, c.room, c.category, c.repeat_type, c.repeat_every, c.due_date
+function hs_chores_recent_done(?int $onlyUser = null, ?string $cat = null, ?string $zone = null): array {
+    $sql = "SELECT l.id AS log_id, l.user_id, l.done_at, c.id, c.title, c.room, c.zone, c.category, c.repeat_type, c.repeat_every, c.due_date
             FROM chore_log l JOIN chores c ON c.id = l.chore_id
             WHERE l.done_at >= datetime('now', '-1 day')";
     $args = [];
     if ($cat) { $sql .= ' AND c.category = ?'; $args[] = $cat; }
+    if ($zone === 'other') $sql .= " AND (c.zone = 'other' OR c.zone IS NULL)";
+    elseif ($zone) { $sql .= ' AND c.zone = ?'; $args[] = $zone; }
     if ($onlyUser) { $sql .= ' AND l.user_id = ?'; $args[] = $onlyUser; }
     $sql .= ' ORDER BY l.id DESC LIMIT 30';
     $st = hs_db()->prepare($sql);
@@ -146,7 +150,8 @@ function hs_chore_row(array $c, bool $done = false, bool $showArea = false): str
     $who = $done ? (int)$c['user_id'] : ($c['assigned_to'] !== null ? (int)$c['assigned_to'] : null);
     $meta = [];
     if ($showArea) $meta[] = hs_icon(HS_AREAS[hs_area($c['category'] ?? null)]['icon'], 14) . ' ' . e(HS_AREAS[hs_area($c['category'] ?? null)]['label']);
-    if ($c['room']) $meta[] = e($c['room']);
+    $where = hs_zone_text($c['zone'] ?? null, $c['room'] ?? null);
+    if ($where !== '') $meta[] = e($where);
     if ($done) {
         $meta[] = 'Done ' . hs_time_ago($c['done_at']) . ' by ' . e(hs_members()[$who]['name'] ?? '?');
     } else {

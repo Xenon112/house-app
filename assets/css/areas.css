@@ -148,3 +148,14 @@
   .podium-head .btn { min-height: 46px; padding: .5rem .9rem; font-size: .92rem; }
   .podium-head h2 { font-size: 1.05rem; }
 }
+
+/* ----- Home: parts of the house (Kitchen / 1st Floor / 2nd Floor) ----- */
+.zone-chips { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin: 0 0 .9rem; padding: .1rem 0 .2rem; }
+.zone-chips a { flex: 0 0 auto; min-height: 54px; padding: .5rem 1.15rem; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-weight: 700; display: inline-flex; align-items: center; gap: .55rem; box-shadow: var(--shadow-1); }
+.zone-chips a span { min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: .82rem; display: inline-flex; align-items: center; justify-content: center; }
+.zone-chips a.active { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 8px 20px -12px rgba(138,75,47,.6); }
+.zone-chips a.active span { background: rgba(255,255,255,.25); color: #fff; }
+.preset-group { margin: 0 0 1.1rem; padding-top: .3rem; }
+.pg-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }
+.pg-actions { display: inline-flex; gap: .4rem; }
+.pg-actions button { min-height: 40px; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--border); background: var(--panel2); color: var(--accent); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }

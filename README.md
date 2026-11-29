@@ -9,6 +9,9 @@ Same look as the Refurbisch dashboard: warm brown → orange, Inter font, light 
   every N days or months), give them to a person or let people **take turns**. Anyone can tap **"I'll do it"**, or tick
   someone else's chore — the person who ticks gets the credit. One tap adds the *usual* chores (vacuum, tyre pressure,
   TÜV, oil change…).
+  **Home is split into Kitchen · 1st Floor · 2nd Floor** (and Other), each with its rooms (Xheni's room, Bathroom, Living room /
+  Yara's room, Bathroom, Bedroom). A list of usual chores per room is waiting; you tick the ones you want, and chores in a
+  person's own room go to that person (matched by first name).
 - **To-do list** (Home and Car) — one-off jobs like "fix the shelf", "paint the wall", "tidy the cellar". Quick add,
   urgent flag, place, due date, who does it. Done to-dos count for the podium too.
 - **Cooking** — *Stock* with your **main foods (★) on top** and big − / + buttons, the *Shopping* list, *Recipes*

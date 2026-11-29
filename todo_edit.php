@@ -6,6 +6,7 @@ $id = (int)($_GET['id'] ?? 0);
 $t = $id ? hs_todo($id) : null;
 if ($id && !$t) hs_redirect('index.php');
 $area = hs_area($t['category'] ?? ($_GET['c'] ?? null));
+$zone = $area === 'home' ? hs_zone($t['zone'] ?? ($_GET['z'] ?? null)) : null;
 
 if (hs_is_post()) {
     hs_check_csrf();
@@ -15,6 +16,7 @@ if (hs_is_post()) {
         hs_redirect('todos.php?c=' . $t['category']);
     }
     $area = hs_area($_POST['category'] ?? null);
+    $zone = $area === 'home' ? hs_zone($_POST['zone'] ?? null) : null;
     $title = trim((string)($_POST['title'] ?? ''));
     $place = trim((string)($_POST['place'] ?? ''));
     $notes = trim((string)($_POST['notes'] ?? ''));
@@ -27,11 +29,11 @@ if (hs_is_post()) {
         hs_flash('Give the to-do a name.', 'err');
     } else {
         if ($t) {
-            $db->prepare('UPDATE todos SET title=?, category=?, place=?, notes=?, urgent=?, assigned_to=?, due_date=? WHERE id=?')
-               ->execute([$title, $area, $place ?: null, $notes ?: null, $urgent, $assigned, $due, $id]);
+            $db->prepare('UPDATE todos SET title=?, category=?, zone=?, place=?, notes=?, urgent=?, assigned_to=?, due_date=? WHERE id=?')
+               ->execute([$title, $area, $zone, $place ?: null, $notes ?: null, $urgent, $assigned, $due, $id]);
         } else {
-            $db->prepare('INSERT INTO todos (title, category, place, notes, urgent, assigned_to, due_date, created_by) VALUES (?,?,?,?,?,?,?,?)')
-               ->execute([$title, $area, $place ?: null, $notes ?: null, $urgent, $assigned, $due, $u['id']]);
+            $db->prepare('INSERT INTO todos (title, category, zone, place, notes, urgent, assigned_to, due_date, created_by) VALUES (?,?,?,?,?,?,?,?,?)')
+               ->execute([$title, $area, $zone, $place ?: null, $notes ?: null, $urgent, $assigned, $due, $u['id']]);
             $id = (int)$db->lastInsertId();
             hs_notify(array_diff(array_keys(hs_members()), [(int)$assigned]), 'todo', $u['name'] . ' added a to-do: ' . $title,
                 ($urgent ? 'Urgent · ' : '') . HS_AREAS[$area]['label'] . ($place ? ' · ' . $place : ''), 'todos.php?c=' . $area);
@@ -42,7 +44,7 @@ if (hs_is_post()) {
                 $u['name'] . ' gave it to you' . ($due ? ' · due ' . hs_due_phrase($due) : ''), 'todos.php?c=' . $area);
         }
         hs_flash($t ? 'Saved.' : 'To-do added.');
-        hs_redirect('todos.php?c=' . $area);
+        hs_redirect('todos.php?c=' . $area . ($zone ? '&z=' . $zone : ''));
     }
 }
 
@@ -67,6 +69,11 @@ hs_header($t ? 'Edit to-do' : 'New to-do', $area, ['back' => 'todos.php?c=' . $a
   <label class="lbl">Where does it belong?</label>
   <?= hs_chips('category', $areaOpts, $area) ?>
 
+  <div id="zoneBox" <?= $area === 'home' ? '' : 'hidden' ?>>
+    <label class="lbl">Which part of the house?</label>
+    <?= hs_chips('zone', array_map(fn($z) => e($z['label']), HS_ZONES), $zone ?? '') ?>
+  </div>
+
   <label class="switch-row" style="margin-top:.6rem"><span>Urgent — show it at the top</span>
     <input type="checkbox" name="urgent" value="1" <?= $cur['urgent'] ? 'checked' : '' ?>></label>
 
@@ -83,6 +90,7 @@ hs_header($t ? 'Edit to-do' : 'New to-do', $area, ['back' => 'todos.php?c=' . $a
   <input type="date" id="due" name="due_date" value="<?= e($cur['due_date'] ?? '') ?>">
 
   <label class="lbl" for="place">Place (optional)</label>
+  <div class="idea-chips" id="roomIdeas" style="margin-bottom:.5rem"></div>
   <input type="text" id="place" name="place" value="<?= e($cur['place']) ?>" list="places" placeholder="e.g. Cellar" maxlength="60">
   <datalist id="places"><?php foreach ($places as $p) echo '<option value="' . e($p) . '">'; ?></datalist>
 
@@ -95,6 +103,16 @@ hs_header($t ? 'Edit to-do' : 'New to-do', $area, ['back' => 'todos.php?c=' . $a
   </div>
 </form>
 <script>
+const ZONES = <?= json_encode(array_map(fn($z) => $z['rooms'], HS_ZONES), JSON_UNESCAPED_UNICODE) ?>;
+function showRooms() {
+  const z = document.querySelector('input[name=zone]:checked')?.value;
+  const box = document.getElementById('roomIdeas');
+  box.innerHTML = '';
+  (ZONES[z] || []).forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r; b.dataset.fill = r; b.dataset.fillId = 'place'; box.appendChild(b); });
+}
+document.querySelectorAll('input[name=zone]').forEach(r => r.addEventListener('change', showRooms));
+document.querySelectorAll('input[name=category]').forEach(r => r.addEventListener('change', () => { document.getElementById('zoneBox').hidden = document.querySelector('input[name=category]:checked').value !== 'home'; }));
+showRooms();
 document.querySelectorAll('[data-set-date]').forEach(b => b.addEventListener('click', () => { document.getElementById('due').value = b.dataset.setDate; }));
 </script>
 <?php hs_footer();
