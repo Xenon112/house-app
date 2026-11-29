@@ -3,18 +3,33 @@
 A small website for the whole household, built to be used on a touch-screen tablet (and phones).
 Same look as the Refurbisch dashboard: warm brown → orange, Inter font, light + dark mode.
 
-- **Chores** — tick them off with one tap. Repeat (daily, weekly, every N days…), give them to a person,
-  or let people **take turns**. Undo if you tick by mistake. Anyone can tap **"I'll do it"** to take a chore,
-  or simply tick someone else's chore when they did it for them — the person who ticks gets the credit.
-- **Scores** — who did the most chores this month. On the 1st the winner of last month gets the 🏆 award,
-  everyone gets the summary, and the Hall of fame keeps count.
-- **Food** — big − / + buttons for what's in stock. At or below the alert amount it goes on the
-  **shopping list**; tick "bought" and the stock jumps back to the normal amount.
-- **Recipes** — everyone can add them. Ingredients are linked to your food (pick the name from the list),
-  so each recipe shows **Ready to cook** or **Missing …** (and what will run low). "I cooked this" takes the
-  ingredients out of stock (kg ↔ g and l ↔ ml are converted); "Add to shopping list" adds what's missing.
-- **Alerts on phone and Telegram** — chore given to you / your turn, daily reminder, who did what (chores done,
-  food bought, cooked), food running low, new recipes, monthly champion. Everyone chooses which ones they want.
+- **Today** — a podium of who did the most chores and to-dos this month (with the prize you set), the three areas,
+  what is for you today and the shopping list.
+- **Three areas: Home · Cooking · Car** — each has its own chores. Tick them with one tap, repeat them (daily, weekly,
+  every N days or months), give them to a person or let people **take turns**. Anyone can tap **"I'll do it"**, or tick
+  someone else's chore — the person who ticks gets the credit. One tap adds the *usual* chores (vacuum, tyre pressure,
+  TÜV, oil change…).
+- **To-do list** (Home and Car) — one-off jobs like "fix the shelf", "paint the wall", "tidy the cellar". Quick add,
+  urgent flag, place, due date, who does it. Done to-dos count for the podium too.
+- **Cooking** — *Stock* with your **main foods (★) on top** and big − / + buttons, the *Shopping* list, *Recipes*
+  and the kitchen chores. Recipes are linked to the stock and show **Ready to cook** or **Missing …**; "I cooked this" takes
+  the ingredients out (kg ↔ g and l ↔ ml are converted).
+- **Receipt reader** — photo of a shop receipt (or a PDF invoice) → the groceries are read, matched to your stock,
+  you check the list, tap *Add to stock*. Needs an Anthropic key (see below).
+- **Scores** — month by month, hall of fame. On the 1st the winner of last month gets the 🏆 and the prize,
+  everyone gets the summary.
+- **Alerts on phone and Telegram** — chore or to-do given to you, daily reminder, who did what, new to-dos, food running low,
+  new recipes, monthly champion. Everyone chooses which ones they want.
+
+## Receipt reader (optional)
+The admin opens **Settings → Receipt reader** and pastes an Anthropic API key (console.anthropic.com → API keys; add a few
+euros of credit). A scan costs about a cent. The photo is sent to Anthropic only when someone scans; every person can scan
+up to 20 receipts a day. Nothing is added until a person has checked the list.
+(Or put `'anthropic_key' => 'sk-ant-…'` in `config.php`.)
+
+## Monthly prize
+**Settings → Monthly prize** (admin): type what the winner gets, or tap an idea. It shows on the podium and in the
+winner alert.
 
 ## Telegram (optional)
 1. Admin: in Telegram open **@BotFather**, send `/newbot`, pick a name → copy the token →
@@ -54,8 +69,11 @@ PHP 8.1+ with `pdo_sqlite`, `openssl`, `curl` (all standard on Plesk). No databa
 ## Files
 | File | What it is |
 |---|---|
-| `index.php` | Home: today's chores + shopping list |
-| `chores.php`, `chore_edit.php` | Chore list and add/edit |
+| `index.php` | Today: podium, areas, my jobs, shopping list |
+| `chores.php`, `chore_edit.php` | Chores of an area (`?c=home|cooking|car`) and add/edit |
+| `todos.php`, `todo_edit.php` | One-off to-do list |
+| `receipt.php` | Receipt reader |
+| `scores.php` | Monthly scores and hall of fame |
 | `food.php`, `item_edit.php` | Stock, shopping list, add/edit food |
 | `recipes.php`, `recipe.php`, `recipe_edit.php` | Recipes |
 | `alerts.php`, `settings.php`, `members.php` | Alerts list, settings, household |

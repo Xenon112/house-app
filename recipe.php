@@ -43,7 +43,7 @@ $canCook = count(array_filter($ings, fn($x) => $x['item_id'] && $x['need'] > 0))
 $by = hs_members()[(int)$r['created_by']]['name'] ?? '';
 $su = fn($x) => $x['stock_unit'] ? ' ' . e($x['stock_unit']) : '';
 
-hs_header($r['title'], 'recipes', ['back' => 'recipes.php',
+hs_header($r['title'], 'cooking', ['back' => 'recipes.php',
     'actions' => '<a class="btn secondary" href="recipe_edit.php?id=' . $id . '">' . hs_icon('edit', 20) . ' Edit</a>']);
 ?>
 <div class="recipe-facts" style="margin-bottom:1rem;font-size:1rem">

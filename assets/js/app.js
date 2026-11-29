@@ -40,7 +40,7 @@
 
   /* ---------- Ticks: chores done / undo, shopping bought ---------- */
   document.addEventListener('click', async (e) => {
-    const t = e.target.closest('.tick[data-done], .tick[data-undo], .tick[data-bought]');
+    const t = e.target.closest('.tick[data-done], .tick[data-undo], .tick[data-bought], .tick[data-tdone], .tick[data-tundo]');
     if (!t || t.disabled) return;
     const row = t.closest('.tick-row');
     t.disabled = true;
@@ -55,6 +55,15 @@
           await api('chore_undo', { id: j.log });
           location.reload();
         });
+      } else if (t.dataset.tdone) {
+        t.classList.add('ticked');
+        const j = await api('todo_done', { id: t.dataset.tdone });
+        setTimeout(() => row.classList.add('leaving'), 350);
+        setTimeout(() => { row.style.display = 'none'; }, 700);
+        showToast(j.msg, async () => { await api('todo_undo', { id: j.id }); location.reload(); });
+      } else if (t.dataset.tundo) {
+        await api('todo_undo', { id: t.dataset.tundo });
+        location.reload();
       } else if (t.dataset.undo) {
         await api('chore_undo', { id: t.dataset.undo });
         location.reload();
@@ -78,12 +87,12 @@
 
   /* ---------- "I'll do it": take a chore over ---------- */
   document.addEventListener('click', async (e) => {
-    const b = e.target.closest('.take[data-take]');
+    const b = e.target.closest('.take[data-take], .take[data-ttake]');
     if (!b || b.disabled) return;
     b.disabled = true;
     buzz();
     try {
-      const j = await api('chore_take', { id: b.dataset.take });
+      const j = b.dataset.ttake ? await api('todo_take', { id: b.dataset.ttake }) : await api('chore_take', { id: b.dataset.take });
       showToast(j.msg);
       setTimeout(() => location.reload(), 900);
     } catch (err) {
@@ -119,14 +128,15 @@
   });
 
   /* ---------- Food search + category chips ---------- */
-  const grid = document.getElementById('itemGrid');
+  const grid = document.getElementById('stockWrap');
   if (grid) {
     const search = document.getElementById('foodSearch');
     let cat = '';
     const apply = () => {
       const s = (search?.value || '').trim().toLowerCase();
       grid.querySelectorAll('.item-card').forEach(c => {
-        c.style.display = (!cat || c.dataset.cat === cat) && (!s || c.dataset.name.includes(s)) ? '' : 'none';
+        const inOthers = !!c.closest('#itemGrid');   // the category chips filter "Everything else" only
+        c.style.display = (!inOthers || !cat || c.dataset.cat === cat) && (!s || c.dataset.name.includes(s)) ? '' : 'none';
       });
     };
     search && search.addEventListener('input', apply);
@@ -160,6 +170,14 @@
       });
     });
   }
+
+  /* ---------- Idea chips: tap to fill a text box ---------- */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fill]');
+    if (!b) return;
+    const box = document.getElementById(b.dataset.fillId || 'qaTitle');
+    if (box) { box.value = b.dataset.fill; box.focus(); }
+  });
 
   /* ---------- Confirm buttons ---------- */
   document.addEventListener('click', (e) => {

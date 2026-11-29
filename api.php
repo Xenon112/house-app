@@ -26,6 +26,19 @@ switch ($a) {
     case 'chore_undo':
         hs_json(['ok' => hs_chore_undo($id)]);
 
+    case 'todo_done':
+        $t = hs_todo($id);
+        if (!$t || !hs_todo_done($id, hs_uid())) hs_json(['error' => 'Already done.'], 409);
+        $msg = 'Done!';
+        if ($t['assigned_to'] !== null && (int)$t['assigned_to'] !== hs_uid()) $msg = 'Thanks for doing ' . (hs_members()[(int)$t['assigned_to']]['name'] ?? '') . '\'s job!';
+        hs_json(['ok' => true, 'id' => $id, 'msg' => $msg]);
+
+    case 'todo_undo':
+        hs_json(['ok' => hs_todo_undo($id)]);
+
+    case 'todo_take':
+        if (!hs_todo_take($id, hs_uid())) hs_json(['error' => 'It is already yours.'], 409);
+        hs_json(['ok' => true, 'msg' => 'It\'s yours now — thanks!']);
     case 'item_step':
         $i = hs_item($id);
         if (!$i) hs_json(['error' => 'Not found'], 404);

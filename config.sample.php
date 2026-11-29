@@ -19,4 +19,7 @@ return [
 
     // Chore reminders are sent from this hour on (0–23), once a day while a chore is due or overdue.
     'reminder_hour' => 8,
+
+    // Optional: receipt reader (Cooking → Scan receipt). Or paste the key in the app under Settings. Starts with sk-ant-
+    // 'anthropic_key' => 'sk-ant-…',
 ];

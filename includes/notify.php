@@ -8,12 +8,13 @@
  */
 
 const HS_ALERT_KINDS = [
-    'assign'  => 'A chore is given to me or it is my turn',
+    'assign'  => 'A chore or to-do is given to me, or it is my turn',
     'due'     => 'My chores are due (daily reminder)',
-    'done'    => 'Someone finishes a chore or buys food',
+    'done'    => 'Someone finishes a chore or to-do, or buys food',
     'low'     => 'Food is running low',
+    'todo'    => 'Someone adds a new to-do',
     'recipe'  => 'Someone adds a new recipe',
-    'summary' => 'Monthly chore champion',
+    'summary' => 'Monthly champion and prize',
 ];
 
 function hs_alert_on(int $uid, string $kind): bool {

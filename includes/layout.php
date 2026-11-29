@@ -1,7 +1,7 @@
 <?php
 // Page frame: sidebar on wide screens (tablet landscape, computer), big bottom tab bar on phones / tablet portrait.
 
-const HS_BUILD = '20261122e';
+const HS_BUILD = '20261129d';
 
 function hs_head(string $title): void {
     $app = e(hs_config()['app_name'] ?? 'Our House');
@@ -19,6 +19,7 @@ function hs_head(string $title): void {
     echo '<script>try{var t=localStorage.getItem("hs-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>';
     echo '<link rel="stylesheet" href="assets/css/fonts.css">';
     echo '<link rel="stylesheet" href="assets/css/app.css?v=' . HS_BUILD . '">';
+    echo '<link rel="stylesheet" href="assets/css/areas.css?v=' . HS_BUILD . '">';
     echo '</head>';
 }
 
@@ -29,20 +30,23 @@ function hs_header(string $title, string $active = '', array $opts = []): void {
     hs_head($title);
     $app = e(hs_config()['app_name'] ?? 'Our House');
     $unread = $u ? hs_unread_count((int)$u['id']) : 0;
+    $GLOBALS['hs_active'] = $active;
+    $due = $u ? hs_area_counts() : [];
     $nav = [
-        'home'    => ['Home', 'index.php', 'home'],
-        'chores'  => ['Chores', 'chores.php', 'chores'],
-        'food'    => ['Food', 'food.php', 'food'],
-        'recipes' => ['Recipes', 'recipes.php', 'recipes'],
-        'scores'  => ['Scores', 'scores.php', 'trophy'],
-        'alerts'  => ['Alerts', 'alerts.php', 'bell'],
+        'today'   => ['Today',   'index.php',            'today'],
+        'home'    => ['Home',    'chores.php?c=home',    'home'],
+        'cooking' => ['Cooking', 'food.php',             'cooking'],
+        'car'     => ['Car',     'chores.php?c=car',     'car'],
+        'scores'  => ['Scores',  'scores.php',           'trophy'],
+        'alerts'  => ['Alerts',  'alerts.php',           'bell'],
     ];
     echo '<body class="has-nav">';
     echo '<div class="shell"><aside class="sidebar">';
     echo '<a class="brand" href="index.php"><img src="assets/icons/logo.svg" width="40" height="40" alt=""><span>' . $app . '</span></a>';
     echo '<nav class="nav">';
     foreach ($nav as $k => [$label, $href, $ico]) {
-        $badge = ($k === 'alerts' && $unread) ? '<span class="nav-badge">' . $unread . '</span>' : '';
+        $n = $k === 'alerts' ? $unread : (int)($due[$k]['due'] ?? 0);
+        $badge = $n ? '<span class="nav-badge">' . $n . '</span>' : '';
         echo '<a href="' . $href . '" class="' . ($active === $k ? 'active' : '') . '"><span class="nav-ico">' . hs_icon($ico, 22) . '</span><span class="nav-label">' . $label . '</span>' . $badge . '</a>';
     }
     echo '</nav>';
@@ -67,19 +71,21 @@ function hs_header(string $title, string $active = '', array $opts = []): void {
 function hs_footer(): void {
     $u = hs_user();
     $unread = $u ? hs_unread_count((int)$u['id']) : 0;
-    $cur = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $active = (string)($GLOBALS['hs_active'] ?? '');
+    $due = $u ? hs_area_counts() : [];
     $tabs = [
-        ['index.php', 'Home', 'home', ['index.php']],
-        ['chores.php', 'Chores', 'chores', ['chores.php', 'chore_edit.php', 'scores.php']],
-        ['food.php', 'Food', 'food', ['food.php', 'item_edit.php']],
-        ['recipes.php', 'Recipes', 'recipes', ['recipes.php', 'recipe.php', 'recipe_edit.php']],
-        ['alerts.php', 'Alerts', 'bell', ['alerts.php']],
+        ['index.php',         'Today',   'today',   'today'],
+        ['chores.php?c=home', 'Home',    'home',    'home'],
+        ['food.php',          'Cooking', 'cooking', 'cooking'],
+        ['chores.php?c=car',  'Car',     'car',     'car'],
+        ['alerts.php',        'Alerts',  'bell',    'alerts'],
     ];
     echo '</div></main></div>';
     echo '<nav class="tabbar">';
-    foreach ($tabs as [$href, $label, $ico, $pages]) {
-        $b = ($ico === 'bell' && $unread) ? '<span class="nav-badge">' . $unread . '</span>' : '';
-        echo '<a href="' . $href . '" class="' . (in_array($cur, $pages, true) ? 'active' : '') . '">' . hs_icon($ico, 26) . '<span>' . $label . '</span>' . $b . '</a>';
+    foreach ($tabs as [$href, $label, $ico, $key]) {
+        $n = $key === 'alerts' ? $unread : (int)($due[$key]['due'] ?? 0);
+        $b = $n ? '<span class="nav-badge">' . $n . '</span>' : '';
+        echo '<a href="' . $href . '" class="' . ($active === $key ? 'active' : '') . '">' . hs_icon($ico, 26) . '<span>' . $label . '</span>' . $b . '</a>';
     }
     echo '</nav>';
     echo '<div class="toast" id="toast" role="status" aria-live="polite"></div>';

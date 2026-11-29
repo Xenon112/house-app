@@ -16,12 +16,6 @@ $daysLeft = (int)(new DateTimeImmutable('last day of this month'))->format('j') 
 
 hs_header('Scores', 'scores');
 ?>
-<div class="toolbar">
-  <div class="seg">
-    <a href="chores.php"><?= hs_icon('chores', 20) ?> Chores</a>
-    <a href="scores.php" class="active"><?= hs_icon('trophy', 20) ?> Scores</a>
-  </div>
-</div>
 
 <div style="max-width:760px">
   <div class="month-nav">
@@ -29,6 +23,8 @@ hs_header('Scores', 'scores');
     <div><b><?= e(hs_month_name($m)) ?></b><br><span class="muted"><?= $total ?> chore<?= $total === 1 ? "" : "s" ?> done<?= $isNow ? ' · ' . $daysLeft . ' days to go' : '' ?></span></div>
     <?php if (!$isNow): ?><a class="back-btn flip" href="?m=<?= $nextM ?>" aria-label="Next month"><?= hs_icon('back', 24) ?></a><?php else: ?><span style="width:52px"></span><?php endif; ?>
   </div>
+
+  <section class="podium-card"><?= hs_podium($counts, $isNow) ?></section>
 
   <section class="panel">
     <?php $rank = 0; $prev = null; $i = 0;
@@ -46,8 +42,8 @@ hs_header('Scores', 'scores');
         <span class="score-n"><?= $n ?></span>
       </div>
     <?php endforeach; ?>
-    <?php if (!$total): ?><p class="muted" style="margin:.4rem 0 0">No chores ticked off <?= $isNow ? 'yet this month. Be the first!' : 'this month.' ?></p><?php endif; ?>
-    <?php if ($isNow): ?><p class="muted" style="font-size:.9rem;margin:1rem 0 0">On the 1st, whoever did the most chores this month wins the 🏆 and everyone gets the summary.</p><?php endif; ?>
+    <?php if (!$total): ?><p class="muted" style="margin:.4rem 0 0">Nothing ticked off <?= $isNow ? 'yet this month. Be the first!' : 'this month.' ?></p><?php endif; ?>
+    <?php if ($isNow): ?><p class="muted" style="font-size:.9rem;margin:1rem 0 0">On the 1st, whoever did the most chores and to-dos this month wins the 🏆 and everyone gets the summary.</p><?php endif; ?>
   </section>
 
   <h2><?= hs_icon('trophy', 22) ?> Hall of fame</h2>
@@ -64,7 +60,7 @@ hs_header('Scores', 'scores');
       <?php foreach ($history as $h): ?>
         <a class="history-row" href="?m=<?= e($h['month']) ?>">
           <span><?= e(hs_month_name($h['month'])) ?></span>
-          <span><?= implode(' & ', array_map(fn($u) => e(hs_members()[$u]['name'] ?? '?'), array_keys($h['users']))) ?> · <?= (int)reset($h['users']) ?> chores</span>
+          <span><?= implode(' & ', array_map(fn($u) => e(hs_members()[$u]['name'] ?? '?'), array_keys($h['users']))) ?> · <?= (int)reset($h['users']) ?> done</span>
         </a>
       <?php endforeach; ?>
     <?php else: ?>

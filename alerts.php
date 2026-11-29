@@ -7,7 +7,7 @@ $st->execute([$u['id']]);
 $rows = $st->fetchAll();
 // Opening the list marks everything read (after loading, so new ones still show highlighted once)
 $db->prepare('UPDATE notifications SET read_at = CURRENT_TIMESTAMP WHERE user_id = ? AND read_at IS NULL')->execute([$u['id']]);
-$icons = ['assign' => 'chores', 'due' => 'clock', 'low' => 'cart', 'test' => 'phone'];
+$icons = ['assign' => 'chores', 'due' => 'clock', 'low' => 'cart', 'test' => 'phone', 'done' => 'check', 'todo' => 'todo', 'summary' => 'trophy', 'recipe' => 'recipes'];
 
 hs_header('Alerts', 'alerts', ['actions' => '<a class="btn secondary" href="settings.php#alerts">' . hs_icon('phone', 20) . ' Phone alerts</a>']);
 ?>

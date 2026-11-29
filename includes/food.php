@@ -122,9 +122,10 @@ function hs_recipes_cookable(): int {
 function hs_item_card(array $i): string {
     $low = hs_item_low($i);
     $unit = $i['unit'] !== '' ? '<span class="unit">' . e($i['unit']) . '</span>' : '';
-    return '<div class="item-card' . ($low ? ' low' : '') . '" data-item="' . (int)$i['id'] . '" data-name="' . e(mb_strtolower($i['name'])) . '" data-cat="' . e($i['category']) . '">'
+    $star = !empty($i['staple']) ? '<span class="staple-star" title="Main food">' . hs_icon('star', 16) . '</span>' : '';
+    return '<div class="item-card' . ($low ? ' low' : '') . (!empty($i['staple']) ? ' staple' : '') . '" data-item="' . (int)$i['id'] . '" data-name="' . e(mb_strtolower($i['name'])) . '" data-cat="' . e($i['category']) . '">'
         . '<a class="item-main" href="item_edit.php?id=' . (int)$i['id'] . '">'
-        . '<span class="item-name">' . e($i['name']) . '</span>'
+        . '<span class="item-name">' . $star . e($i['name']) . '</span>'
         . '<span class="item-sub">' . e($i['category']) . ($low ? ' <span class="badge low">Low</span>' : '') . '</span>'
         . '</a>'
         . '<div class="stepper">'

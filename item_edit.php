@@ -22,15 +22,16 @@ if (hs_is_post()) {
     $tgt = trim((string)($_POST['target_qty'] ?? ''));
     $tgt = $tgt === '' ? null : max(0, (float)str_replace(',', '.', $tgt));
     $onList = !empty($_POST['on_list']) ? 1 : 0;
+    $staple = !empty($_POST['staple']) ? 1 : 0;
     if ($name === '') {
         hs_flash('Give the food a name.', 'err');
     } else {
         if ($i) {
-            $db->prepare('UPDATE items SET name=?, category=?, unit=?, min_qty=?, target_qty=?, on_list=? WHERE id=?')
-               ->execute([$name, mb_substr($cat, 0, 40), mb_substr($unit, 0, 20), $min, $tgt, $onList, $id]);
+            $db->prepare('UPDATE items SET name=?, category=?, unit=?, min_qty=?, target_qty=?, on_list=?, staple=? WHERE id=?')
+               ->execute([$name, mb_substr($cat, 0, 40), mb_substr($unit, 0, 20), $min, $tgt, $onList, $staple, $id]);
         } else {
-            $db->prepare('INSERT INTO items (name, category, unit, qty, min_qty, target_qty, on_list, low_alerted) VALUES (?,?,?,?,?,?,?,?)')
-               ->execute([$name, mb_substr($cat, 0, 40), mb_substr($unit, 0, 20), $qty, $min, $tgt, $onList, $qty <= $min ? 1 : 0]);
+            $db->prepare('INSERT INTO items (name, category, unit, qty, min_qty, target_qty, on_list, low_alerted, staple) VALUES (?,?,?,?,?,?,?,?,?)')
+               ->execute([$name, mb_substr($cat, 0, 40), mb_substr($unit, 0, 20), $qty, $min, $tgt, $onList, $qty <= $min ? 1 : 0, $staple]);
             $id = (int)$db->lastInsertId();
             // Link recipe ingredients with the same name to this new item
             $db->prepare('UPDATE recipe_ingredients SET item_id = ? WHERE item_id IS NULL AND name = ? COLLATE NOCASE')->execute([$id, $name]);
@@ -44,12 +45,12 @@ if (hs_is_post()) {
     }
 }
 
-$cur = $i ?? ['name' => trim((string)($_GET['name'] ?? '')), 'category' => 'Pantry', 'unit' => '', 'qty' => 1, 'min_qty' => 1, 'target_qty' => null, 'on_list' => 0];
+$cur = $i ?? ['name' => trim((string)($_GET['name'] ?? '')), 'category' => 'Pantry', 'unit' => '', 'qty' => 1, 'min_qty' => 1, 'target_qty' => null, 'on_list' => 0, 'staple' => 0];
 $cats = array_values(array_unique(array_merge(HS_CATEGORIES, $db->query('SELECT DISTINCT category FROM items')->fetchAll(PDO::FETCH_COLUMN))));
 $catOpts = array_combine($cats, array_map('e', $cats)) + ['__other' => '+ New'];
 $units = ['', 'pcs', 'g', 'kg', 'ml', 'l', 'pack', 'can', 'bottle', 'jar'];
 
-hs_header($i ? $i['name'] : 'Add food', 'food', ['back' => 'food.php']);
+hs_header($i ? $i['name'] : 'Add food', 'cooking', ['back' => 'food.php']);
 ?>
 <form method="post" class="panel" style="max-width:760px">
   <?= hs_csrf_field() ?>
@@ -88,7 +89,9 @@ hs_header($i ? $i['name'] : 'Add food', 'food', ['back' => 'food.php']);
       <input type="number" id="tgt" name="target_qty" value="<?= $cur['target_qty'] === null ? '' : hs_num($cur['target_qty']) ?>" min="0" step="any" inputmode="decimal" placeholder="optional">
     </div>
   </div>
-  <label class="switch-row" style="margin-top:.8rem"><span>Put on the shopping list now</span>
+  <label class="switch-row" style="margin-top:.8rem"><span>★ Main food — show at the top of the stock</span>
+    <input type="checkbox" name="staple" value="1" <?= !empty($cur['staple']) ? 'checked' : '' ?>></label>
+  <label class="switch-row"><span>Put on the shopping list now</span>
     <input type="checkbox" name="on_list" value="1" <?= $cur['on_list'] ? 'checked' : '' ?>></label>
 
   <div class="btn-row">

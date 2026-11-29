@@ -58,7 +58,7 @@ $ings = $r ? hs_recipe_ingredients($id) : [];
 if (!$ings) $ings = [['name' => '', 'amount' => null, 'unit' => '']];
 $itemNames = $db->query('SELECT name, unit FROM items ORDER BY name COLLATE NOCASE')->fetchAll();
 
-hs_header($r ? 'Edit recipe' : 'New recipe', 'recipes', ['back' => $r ? 'recipe.php?id=' . $id : 'recipes.php']);
+hs_header($r ? 'Edit recipe' : 'New recipe', 'cooking', ['back' => $r ? 'recipe.php?id=' . $id : 'recipes.php']);
 ?>
 <form method="post" class="panel" style="max-width:860px">
   <?= hs_csrf_field() ?>

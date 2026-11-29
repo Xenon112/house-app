@@ -5,14 +5,16 @@ $db = hs_db();
 $id = (int)($_GET['id'] ?? 0);
 $c = $id ? hs_chore($id) : null;
 if ($id && !$c) hs_redirect('chores.php');
+$area = hs_area($c['category'] ?? ($_GET['c'] ?? null));
 
 if (hs_is_post()) {
     hs_check_csrf();
     if (isset($_POST['delete']) && $c) {
         $db->prepare('DELETE FROM chores WHERE id = ?')->execute([$id]);
         hs_flash('Chore deleted.');
-        hs_redirect('chores.php');
+        hs_redirect('chores.php?c=' . $c['category']);
     }
+    $area = hs_area($_POST['category'] ?? null);
     $title = trim((string)($_POST['title'] ?? ''));
     $room = trim((string)($_POST['room'] ?? ''));
     $notes = trim((string)($_POST['notes'] ?? ''));
@@ -34,11 +36,11 @@ if (hs_is_post()) {
         hs_flash('Give the chore a name.', 'err');
     } else {
         if ($c) {
-            $db->prepare('UPDATE chores SET title=?, room=?, notes=?, assigned_to=?, rotate=?, repeat_type=?, repeat_every=?, due_date=?, active=1, reminded_on=CASE WHEN due_date=? THEN reminded_on ELSE NULL END WHERE id=?')
-               ->execute([$title, $room ?: null, $notes ?: null, $assigned, $rotate, $rtype, $revery, $due, $due, $id]);
+            $db->prepare('UPDATE chores SET category=?, title=?, room=?, notes=?, assigned_to=?, rotate=?, repeat_type=?, repeat_every=?, due_date=?, active=1, reminded_on=CASE WHEN due_date=? THEN reminded_on ELSE NULL END WHERE id=?')
+               ->execute([$area, $title, $room ?: null, $notes ?: null, $assigned, $rotate, $rtype, $revery, $due, $due, $id]);
         } else {
-            $db->prepare('INSERT INTO chores (title, room, notes, assigned_to, rotate, repeat_type, repeat_every, due_date, created_by) VALUES (?,?,?,?,?,?,?,?,?)')
-               ->execute([$title, $room ?: null, $notes ?: null, $assigned, $rotate, $rtype, $revery, $due, $u['id']]);
+            $db->prepare('INSERT INTO chores (category, title, room, notes, assigned_to, rotate, repeat_type, repeat_every, due_date, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)')
+               ->execute([$area, $title, $room ?: null, $notes ?: null, $assigned, $rotate, $rtype, $revery, $due, $u['id']]);
             $id = (int)$db->lastInsertId();
         }
         // Tell the person when a chore is newly given to them
@@ -48,7 +50,7 @@ if (hs_is_post()) {
                 $u['name'] . ' gave it to you · due ' . hs_due_phrase($due), 'chores.php?who=me');
         }
         hs_flash($c ? 'Chore saved.' : 'Chore added.');
-        hs_redirect('chores.php');
+        hs_redirect('chores.php?c=' . $area);
     }
 }
 
@@ -61,15 +63,20 @@ $who = ['0' => hs_avatar(null, 'sm') . ' Anyone'];
 foreach (hs_members() as $mid => $m) $who[$mid] = hs_avatar($mid, 'sm') . ' ' . e($m['name']);
 
 $rooms = $db->query("SELECT DISTINCT room FROM chores WHERE room IS NOT NULL AND room <> '' ORDER BY room")->fetchAll(PDO::FETCH_COLUMN);
-$rooms = array_unique(array_merge($rooms, ['Kitchen', 'Bathroom', 'Living room', 'Bedroom', 'Garden', 'Laundry']));
+$rooms = array_unique(array_merge($rooms, HS_PLACES['home'], ['Laundry'], HS_PLACES['car']));
 
 $tomorrow = date('Y-m-d', strtotime('+1 day'));
-hs_header($c ? 'Edit chore' : 'New chore', 'chores', ['back' => 'chores.php']);
+hs_header($c ? 'Edit chore' : 'New chore', $area, ['back' => 'chores.php?c=' . $area]);
+$areaOpts = [];
+foreach (HS_AREAS as $k => $a) $areaOpts[$k] = hs_icon($a['icon'], 20) . ' ' . $a['label'];
 ?>
 <form method="post" class="panel" style="max-width:760px">
   <?= hs_csrf_field() ?>
   <label class="lbl" for="title">What needs doing?</label>
   <input type="text" id="title" name="title" value="<?= e($cur['title']) ?>" placeholder="e.g. Take out the bins" required autofocus maxlength="120">
+
+  <label class="lbl">Where does it belong?</label>
+  <?= hs_chips('category', $areaOpts, $area) ?>
 
   <label class="lbl">Who does it?</label>
   <?= hs_chips('assigned_to', $who, (string)($cur['assigned_to'] ?? '0')) ?>
@@ -92,7 +99,7 @@ hs_header($c ? 'Edit chore' : 'New chore', 'chores', ['back' => 'chores.php']);
   </div>
   <input type="date" id="due" name="due_date" value="<?= e($cur['due_date'] ?? hs_today()) ?>">
 
-  <label class="lbl" for="room">Room (optional)</label>
+  <label class="lbl" for="room">Room or place (optional)</label>
   <input type="text" id="room" name="room" value="<?= e($cur['room']) ?>" list="rooms" maxlength="60">
   <datalist id="rooms"><?php foreach ($rooms as $r) echo '<option value="' . e($r) . '">'; ?></datalist>
 

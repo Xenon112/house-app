@@ -22,7 +22,8 @@ function hs_names(array $ings, int $max = 3): string {
     return e(implode(', ', array_slice($n, 0, $max)) . (count($n) > $max ? ' +' . (count($n) - $max) : ''));
 }
 
-hs_header('Recipes', 'recipes', ['actions' => '<a class="btn" href="recipe_edit.php">' . hs_icon('plus', 22) . ' New recipe</a>']);
+hs_header('Cooking', 'cooking', ['actions' => '<a class="btn" href="recipe_edit.php">' . hs_icon('plus', 22) . ' New recipe</a>']);
+echo hs_area_tabs('cooking', 'recipes');
 ?>
 <?php if ($recipes): ?>
   <div class="toolbar">

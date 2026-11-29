@@ -4,69 +4,71 @@ $u = hs_require_login();
 $uid = (int)$u['id'];
 
 $today = hs_today();
-$mine = hs_chores_open($uid);
-$dueMine = array_values(array_filter($mine, fn($c) => $c['due_date'] === null || $c['due_date'] <= $today));
-$allOpen = hs_chores_open();
-$dueAll = count(array_filter($allOpen, fn($c) => $c['due_date'] !== null && $c['due_date'] <= $today));
+$dueMine = array_values(array_filter(hs_chores_open($uid), fn($c) => $c['due_date'] === null || $c['due_date'] <= $today));
+$todosMine = array_values(array_filter(hs_todos_open(null, $uid), fn($t) => $t['urgent'] || ($t['due_date'] !== null && $t['due_date'] <= $today) || (int)$t['assigned_to'] === $uid));
+$doneToday = hs_chores_recent_done($uid);
 $shop = hs_shopping_list();
 $cookable = hs_recipes_cookable();
-$doneToday = hs_chores_recent_done($uid);
+$counts = hs_month_counts(date('Y-m'));
+$areas = hs_area_counts();
+$daysLeft = (int)(new DateTimeImmutable('last day of this month'))->format('j') - (int)date('j');
 
 $h = (int)date('G');
 $greet = $h < 12 ? 'Good morning' : ($h < 18 ? 'Good afternoon' : 'Good evening');
 
-hs_header('Home', 'home');
+hs_header('Today', 'today');
 ?>
 <p class="hello"><?= e($greet) ?>, <?= e($u['name']) ?> · <?= e(date('l j F')) ?></p>
 
-<div class="tiles">
-  <a class="tile<?= $dueAll ? ' alert' : '' ?>" href="chores.php">
-    <span class="ico-wrap"><?= hs_icon('chores', 24) ?></span>
-    <span class="big"><?= $dueAll ?></span><span class="lab">chores due</span>
-  </a>
-  <a class="tile<?= $shop ? ' alert' : '' ?>" href="food.php?view=list">
-    <span class="ico-wrap"><?= hs_icon('cart', 24) ?></span>
-    <span class="big"><?= count($shop) ?></span><span class="lab">to buy</span>
-  </a>
-  <a class="tile" href="recipes.php?show=can">
-    <span class="ico-wrap"><?= hs_icon('recipes', 24) ?></span>
-    <span class="big"><?= $cookable ?></span><span class="lab">can cook now</span>
-  </a>
+<section class="podium-card">
+  <div class="podium-head">
+    <div><h2 style="margin:0"><?= hs_icon('trophy', 24) ?> <?= e(date('F')) ?> podium</h2>
+      <span class="muted"><?= $daysLeft ?> day<?= $daysLeft === 1 ? '' : 's' ?> left · chores and to-dos count</span></div>
+    <a class="btn secondary" href="scores.php">All scores</a>
+  </div>
+  <?= hs_podium($counts) ?>
+</section>
+
+<div class="area-tiles">
+  <?php foreach (HS_AREAS as $k => $A):
+      $href = $k === 'cooking' ? 'food.php' : 'chores.php?c=' . $k;
+      $n = $areas[$k]['due']; ?>
+    <a class="area-tile <?= $k ?><?= $n ? ' hot' : '' ?>" href="<?= $href ?>">
+      <span class="ico-wrap"><?= hs_icon($A['icon'], 30) ?></span>
+      <span class="at-text"><b><?= e($A['label']) ?></b>
+        <small><?php
+          if ($k === 'cooking') echo count($shop) . ' to buy · ' . $cookable . ' can cook';
+          else echo $areas[$k]['chores'] . ' chore' . ($areas[$k]['chores'] === 1 ? '' : 's') . ' due · ' . $areas[$k]['todos'] . ' to-do';
+        ?></small></span>
+      <?php if ($n): ?><span class="nav-badge"><?= $n ?></span><?php endif; ?>
+    </a>
+  <?php endforeach; ?>
 </div>
 
 <div class="home-cols">
   <section>
-    <h2>My chores today <span class="count"><?= count($dueMine) ?></span></h2>
+    <h2>For me today <span class="count"><?= count($dueMine) + count($todosMine) ?></span></h2>
     <div class="tick-list">
-      <?php foreach ($dueMine as $c) echo hs_chore_row($c); ?>
-      <?php foreach (array_slice($doneToday, 0, 5) as $c) echo hs_chore_row($c, true); ?>
+      <?php foreach ($dueMine as $c) echo hs_chore_row($c, false, true); ?>
+      <?php foreach ($todosMine as $t) echo hs_todo_row($t, false, true); ?>
+      <?php foreach (array_slice($doneToday, 0, 4) as $c) echo hs_chore_row($c, true, true); ?>
     </div>
-    <?php if (!$dueMine && !$doneToday): ?>
-      <div class="empty">Nothing to do today. <a href="chore_edit.php">Add a chore</a></div>
-    <?php elseif (!$dueMine): ?>
+    <?php if (!$dueMine && !$todosMine && !$doneToday): ?>
+      <div class="empty">Nothing to do today. Enjoy! Or <a href="todos.php?c=home">add a to-do</a>.</div>
+    <?php elseif (!$dueMine && !$todosMine): ?>
       <p class="muted" style="margin-top:.8rem">All done for today — nice work!</p>
     <?php endif; ?>
   </section>
   <section>
-    <h2>Shopping list <span class="count"><?= count($shop) ?></span></h2>
+    <h2><?= hs_icon('cart', 22) ?> Shopping list <span class="count"><?= count($shop) ?></span></h2>
     <div class="tick-list">
-      <?php foreach (array_slice($shop, 0, 8) as $i) echo hs_list_row($i); ?>
+      <?php foreach (array_slice($shop, 0, 6) as $i) echo hs_list_row($i); ?>
     </div>
     <?php if (!$shop): ?><div class="empty">Nothing is running low.</div><?php endif; ?>
-    <?php if (count($shop) > 8): ?><p><a href="food.php?view=list">See all <?= count($shop) ?> →</a></p><?php endif; ?>
-
-    <?php $counts = hs_month_counts(date('Y-m')); $best = max($counts ?: [0]); ?>
-    <h2><?= hs_icon('trophy', 22) ?> <?= e(date('F')) ?> scores</h2>
-    <a class="panel" href="scores.php" style="display:block;color:inherit">
-      <?php foreach (array_slice($counts, 0, 4, true) as $mid => $n): ?>
-        <div class="score-row<?= $n > 0 && $n === $best ? ' top' : '' ?>">
-          <?= hs_avatar($mid, 'sm') ?>
-          <div class="grow"><b><?= e(hs_members()[$mid]['name']) ?></b>
-            <div class="score-bar"><i style="width:<?= $best ? round($n / $best * 100) : 0 ?>%;--c:<?= e(hs_members()[$mid]['color']) ?>"></i></div></div>
-          <span class="score-n" style="font-size:1.25rem"><?= $n > 0 && $n === $best ? '🏆 ' : '' ?><?= $n ?></span>
-        </div>
-      <?php endforeach; ?>
-    </a>
+    <div class="btn-row" style="margin-top:.8rem">
+      <a class="btn secondary" href="receipt.php"><?= hs_icon('camera', 20) ?> Scan receipt</a>
+      <?php if (count($shop) > 6): ?><a class="btn secondary" href="food.php?view=list">All <?= count($shop) ?> →</a><?php endif; ?>
+    </div>
   </section>
 </div>
 <?php hs_footer();

@@ -33,6 +33,37 @@ function hs_migrate(PDO $db): void {
             PRIMARY KEY (month, user_id)
         ); PRAGMA user_version = 2;');
     }
+    if ($v < 3) {
+        // Three areas (home / cooking / car), one-off to-dos, main foods on top, scanned receipts
+        $db->exec(<<<SQL
+        ALTER TABLE chores ADD COLUMN category TEXT NOT NULL DEFAULT 'home';
+        ALTER TABLE items ADD COLUMN staple INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE IF NOT EXISTS todos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            notes TEXT,
+            category TEXT NOT NULL DEFAULT 'home',      -- home | cooking | car
+            place TEXT,                                  -- e.g. Cellar, Living room
+            urgent INTEGER NOT NULL DEFAULT 0,
+            assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            due_date TEXT,
+            created_by INTEGER,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            done_at TEXT,
+            done_by INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS ix_todos_open ON todos(done_at, category);
+        CREATE TABLE IF NOT EXISTS receipts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            store TEXT,
+            total REAL,
+            lines INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        PRAGMA user_version = 3;
+        SQL);
+    }
 }
 
 function hs_migrate_v1(PDO $db): void {
